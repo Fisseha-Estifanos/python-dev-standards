@@ -1,0 +1,46 @@
+repository:
+  # See https://docs.github.com/en/rest/reference/repos#update-a-repository for all available settings.
+  
+  # The name of the repository.
+  name: python-dev-standards
+  
+  # A short description of the repository.
+  description: A Python development standards toolkit enforcing code quality and consistent workflows. Features Ruff linting, pre-commit hooks, standardized Makefile commands, and CI/CD pipeline templates.
+  
+  # Either `true` to make the repository private, or `false` to make it public.
+  private: false
+  
+  # Either `true` to enable issues for this repository, `false` to disable them.
+  has_issues: true
+  
+  # Either `true` to enable projects for this repository, or `false` to disable them.
+  has_projects: true
+  
+  # Either `true` to enable the wiki for this repository, `false` to disable it.
+  has_wiki: true
+
+  # Either `true` to enable downloads for this repository, `false` to disable them.
+  has_downloads: true
+
+branches:
+  - name: develop
+    # https://docs.github.com/en/rest/reference/repos#update-branch-protection
+    protection:
+      # Required. Require at least one approving review on a pull request, before merging.
+      required_pull_request_reviews:
+        # The number of approvals required.
+        required_approving_review_count: 1
+        # Dismiss approved reviews automatically when a new commit is pushed.
+        dismiss_stale_reviews: true
+        # Blocks merge until code owners have reviewed.
+        require_code_owner_reviews: false
+      # Required. Require status checks to pass before merging.
+      required_status_checks:
+        # Required. Require branches to be up to date before merging.
+        strict: true
+        # Required. The list of status checks to require in order to merge into this branch.
+        contexts: []
+      # Required. Enforce all configured restrictions for administrators.
+      enforce_admins: true
+      # Required. Restrict who can push to this branch.
+      restrictions: null

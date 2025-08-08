@@ -1,0 +1,204 @@
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[project]
+name = "python-dev-standards"
+version = "0.1.0"
+description = "A Python development standards toolkit with modern tooling and best practices"
+requires-python = ">=3.12"
+dependencies = [
+    # Web framework (optional - uncomment if building APIs)
+    # "fastapi>=0.104.0",
+    # "uvicorn[standard]>=0.24.0",
+    # Database (optional - uncomment if using databases)
+    # "sqlalchemy>=2.0.0",
+    # "alembic>=1.13.0",
+    # "psycopg2-binary>=2.9.7",
+    # HTTP client (optional - uncomment if making HTTP requests)
+    # "httpx>=0.25.0",
+    # Common utilities
+    "pydantic>=2.5.0",
+    "python-dotenv>=1.0.0",
+]
+
+[dependency-groups]
+dev = [
+    "pytest>=7.4.3",
+    "pytest-cov>=4.1.0",
+    "pytest-asyncio>=0.21.0",
+    "ruff>=0.1.9",
+    "pyright>=1.1.338",
+    "pre-commit>=3.6.0",
+    "bandit>=1.7.6",
+    "safety>=2.3.5",
+    "poethepoet>=0.24.4",
+    # Documentation tools
+    "sphinx>=7.1.0",
+    "sphinx-rtd-theme>=1.3.0",
+    "sphinx-autodoc-typehints>=1.25.2",
+]
+
+# Optional dependency groups for common use cases
+web = [
+    "fastapi>=0.104.0",
+    "uvicorn[standard]>=0.24.0",
+    "python-multipart>=0.0.6",
+]
+
+database = [
+    "sqlalchemy>=2.0.0",
+    "alembic>=1.13.0",
+    "psycopg2-binary>=2.9.7",
+]
+
+http = [
+    "httpx>=0.25.0",
+    "requests>=2.31.0",
+]
+
+[tool.poe.tasks]
+setup = { sequence = ["install-uv", "install"] }
+alembic-upgrade-head = { cmd = "uv run alembic upgrade head" }
+
+# Testing
+test = { cmd = "pytest tests/ --cov=src --cov-report=xml" }
+test-all = { sequence = ["test-unit", "test-integration"] }
+
+# Linting and formatting with UV tools
+lint = { sequence = ["ruff-check", "ruff-format-check", "type-check"] }
+format = { sequence = ["ruff-format", "ruff-fix"] }
+type-check = { cmd = "uv tool run pyright ." }
+security = { sequence = ["bandit", "safety"] }
+
+# Development server (uncomment and customize for web projects)
+# dev = { cmd = "uvicorn src.main:app --reload --host 0.0.0.0 --port 8000" }
+# dev-debug = { cmd = "uvicorn src.main:app --reload --host 0.0.0.0 --port 8000 --log-level debug" }
+
+# Database migrations (uncomment for database projects)
+# migrate = { cmd = "alembic upgrade head" }
+# migrate-create = { cmd = "alembic revision --autogenerate -m" }
+
+# Development commands
+[tool.poe.tasks.install]
+shell = """
+source .venv/bin/activate
+uv pip install -e .
+pre-commit install
+"""
+
+[tool.poe.tasks.install-uv]
+shell = """
+curl -LsSf https://astral.sh/uv/install.sh | sh
+"""
+
+[tool.poe.tasks.start-dev]
+shell = """
+source .env && uvicorn src.main:app --port $PORT --reload
+"""
+
+[tool.poe.tasks.test-unit]
+shell = """
+source .env.test && uv run python -m pytest tests/unit
+"""
+
+[tool.poe.tasks.test-integration]
+shell = """
+source .env.test && uv run python -m pytest tests/integration
+"""
+
+# Cleanup
+clean = { shell = "rm -rf .pytest_cache .coverage .ruff_cache coverage.xml __pycache__ *.egg-info dist/ .venv/" }
+
+# Documentation
+docs = { shell = "cd docs && make html" }
+docs-clean = { shell = "cd docs && make clean" }
+
+# Sub-tasks using UV tools
+ruff-check = { cmd = "uv tool run ruff check ." }
+ruff-format-check = { cmd = "uv tool run ruff format . --check" }
+ruff-format = { cmd = "uv tool run ruff format ." }
+ruff-fix = { cmd = "uv tool run ruff check . --fix" }
+bandit = { cmd = "uv tool run bandit -r ./src" }
+safety = { cmd = "uv tool run safety check" }
+
+# Pre-commit checks
+pre-commit = { sequence = ["format", "lint", "type-check", "security", "test"] }
+
+[tool.ruff]
+target-version = "py312"
+line-length = 80
+select = [
+    "E",   # pycodestyle errors
+    "F",   # pyflakes
+    "B",   # flake8-bugbear
+    "I",   # isort
+    "N",   # pep8-naming
+    "UP",  # pyupgrade
+    "PL",  # pylint
+    "RUF", # ruff-specific rules
+    "D",   # pydocstyle
+    "DOC", # docstring coverage
+]
+lint.ignore = [
+    "D100", # Missing docstring in public module
+    "D104", # Missing docstring in public package
+    "D415", # First line should end with period, question mark, or exclamation point
+]
+
+lint.exclude = [
+    ".git",
+    ".ruff_cache",
+    ".mypy_cache",
+    ".venv",
+    "venv",
+    "__pycache__",
+    "src/db/alembic/*",
+    "migrations",
+    "tmp",
+    "dist",
+    "build",
+    "misc",
+]
+
+[tool.ruff.format]
+quote-style = "double"
+skip-magic-trailing-comma = false
+line-ending = "auto"
+docstring-code-format = true
+docstring-code-line-length = 88
+
+[tool.ruff.pydocstyle]
+convention = "google"  # Use Google-style docstrings
+
+[tool.ruff.per-file-ignores]
+"tests/*" = ["D", "E501"]  # Disable docstring and line length checks for tests
+"migrations/*" = ["D", "E501"]  # Disable docstring and line length checks for migrations
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+python_files = ["test_*.py"]
+python_classes = ["Test*"]
+python_functions = ["test_*"]
+addopts = "-ra -q --cov=src --cov-report=term-missing --cov-report=xml"
+asyncio_mode = "auto"
+
+[tool.pyright]
+include = ["src", "tests"]
+exclude = [
+    "**/node_modules",
+    "**/__pycache__",
+    "tests/",
+    ".venv/**",
+    ".pytest_cache/**",
+    "rbac/example_usage.py",
+]
+venvPath = "."
+venv = ".venv"
+defineConstant = { DEBUG = true }
+reportMissingImports = "error"
+reportGeneralTypeIssues = "warning"
+reportArgumentType = "warning"
+reportAttributeAccessIssue = "error"
+typeCheckingMode = "basic"
+useLibraryCodeForTypes = true
